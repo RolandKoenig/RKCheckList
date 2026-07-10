@@ -5,6 +5,7 @@
              xmlns:local="clr-namespace:RKCheckList.Views"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="RKCheckList.Views.HomeView"
+             x:DataType="local:HomeViewModel"
              d:DataContext="{x:Static local:HomeViewModel.DesignViewModel}">
     <Panel>
         <Button VerticalAlignment="Center" HorizontalAlignment="Center"
