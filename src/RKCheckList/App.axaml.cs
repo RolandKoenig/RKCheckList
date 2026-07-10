@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Web;
@@ -15,19 +16,11 @@ public partial class App : Application
 {
     public App()
     {
-        this.UrlsOpened += this.OnUrlsOpened;
-    }
-
-    private void OnUrlsOpened(object? sender, UrlOpenedEventArgs e)
-    {
-        if (e.Urls == null) { return; }
-        if (e.Urls.Length == 0) { return; }
-        
-        var serviceProvider = this.GetServiceProvider();
-        var srvArgumentsContainer = serviceProvider.GetRequiredService<IRKCheckListArgumentsContainer>();
-
-        var fileUrl = new Uri(e.Urls.First(), UriKind.Absolute);
-        srvArgumentsContainer.NotifyFileOpened(HttpUtility.UrlDecode(fileUrl.AbsolutePath));
+        var feature = this.TryGetFeature<IActivatableLifetime>();
+        if (feature is not null)
+        {
+            feature.Activated += OnActivated;
+        }
     }
 
     public override void Initialize()
@@ -35,6 +28,37 @@ public partial class App : Application
         AvaloniaXamlLoader.Load(this);
     }
 
+    private async void OnActivated(object? sender, ActivatedEventArgs e)
+    {
+        if ((e.Kind == ActivationKind.File) &&
+            (e is FileActivatedEventArgs fileActivatedEventArgs))
+        {
+            if (fileActivatedEventArgs.Files.Count == 0)
+            {
+                return;
+            }
+
+            try
+            {
+                var fileUrl = fileActivatedEventArgs.Files.First().Path;
+                var filePath = HttpUtility.UrlDecode(fileUrl.AbsolutePath);
+                if (!File.Exists(filePath))
+                {
+                    return;
+                }
+             
+                var serviceProvider = this.GetServiceProvider();
+                var srvArgumentsContainer = serviceProvider.GetRequiredService<IRKCheckListArgumentsContainer>();
+
+                srvArgumentsContainer.NotifyFileOpened(filePath);
+            }
+            catch
+            {
+                // Nothing we can do here
+            }
+        }
+    }
+    
     public override void OnFrameworkInitializationCompleted()
     {
         if (this.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
